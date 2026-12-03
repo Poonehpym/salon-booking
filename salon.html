@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نوبت‌دهی آرایشگاه</title>
+</head>
+<body>
+  <h1>رزرو نوبت</h1>
+  <form id="form">
+    <input id="name" placeholder="نام" required><br>
+    <input id="phone" placeholder="شماره موبایل" required><br>
+    <select id="service">
+      <option value="Nails">ناخن</option>
+      <option value="Hair">مو</option>
+    </select><br>
+    <input id="time" type="time" required><br>
+    <button type="submit">ثبت نوبت</button>
+  </form>
+  <p id="result"></p>
+
+  <h2>نوبت‌های ثبت‌شده</h2>
+  <ul id="list"></ul>
+
+  <script>
+    const API = "http://127.0.0.1:8000";
+
+    function loadBookings() {
+      fetch(API + "/bookings")
+        .then(res => res.json())
+        .then(data => {
+          const list = document.getElementById("list");
+          list.innerHTML = "";
+          data.forEach(b => {
+            const li = document.createElement("li");
+            li.textContent = b[1] + " - " + b[2] + " - " + b[3];
+            list.appendChild(li);
+          });
+        });
+    }
+
+    document.getElementById("form").addEventListener("submit", e => {
+      e.preventDefault();
+      const booking = {
+        name: document.getElementById("name").value,
+        phone: document.getElementById("phone").value,
+        service: document.getElementById("service").value,
+        time: document.getElementById("time").value,
+      };
+      fetch(API + "/book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(booking),
+      })
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById("result").textContent = data.message;
+          loadBookings();
+        });
+    });
+
+    loadBookings();
+  </script>
+</body>
+</html>
