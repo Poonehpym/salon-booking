@@ -1,7 +1,11 @@
-from fastapi import FastAPI
+import os
 import sqlite3
-from pydantic import BaseModel
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+DB_PATH = os.getenv("DB_PATH", "salon.db")
 
 app = FastAPI()
 app.add_middleware(
@@ -11,22 +15,46 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+def setup_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("""
+    CREATE TABLE IF NOT EXISTS bookings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT,
+        phone TEXT,
+        service TEXT,
+        time TEXT
+    )
+    """)
+    conn.commit()
+    conn.close()
+
+
+setup_db()
+
+
 @app.get("/")
 def home():
-    return {"message": "Salon API is working!"}
+    return FileResponse("salon.html")
+
+
 @app.get("/bookings")
 def get_bookings():
-    conn = sqlite3.connect("salon.db")
+    conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
     cur.execute("SELECT id, name, service, time FROM bookings")
     rows = cur.fetchall()
     conn.close()
     return rows
+
+
 class Booking(BaseModel):
     name: str
     phone: str
     service: str
     time: str
+
 
 @app.post("/book")
 def book(b: Booking):
@@ -37,7 +65,7 @@ def book(b: Booking):
     if hour < 9 or hour >= 20:
         return {"ok": False, "message": "آرایشگاه ساعت ۹ تا ۲۰ باز است"}
 
-    conn = sqlite3.connect("salon.db")
+    conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
     cur.execute("SELECT id FROM bookings WHERE time = ?", (b.time,))
     if cur.fetchone():
